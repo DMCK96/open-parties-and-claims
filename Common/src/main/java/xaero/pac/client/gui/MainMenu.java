@@ -123,6 +123,7 @@ public class MainMenu extends XPACScreen {
 	private boolean serverHasPartiesEnabled;
 	private Button configsButton;
 	private Button aboutPartyButton;
+	private Button partyManagementButton;
 	private Button claimButton;
 	private Button forceloadButton;
 	public static boolean TEST_TOGGLE;
@@ -138,9 +139,11 @@ public class MainMenu extends XPACScreen {
 		
 		aboutPartyButton = Button.builder(Component.translatable("gui.xaero_pac_ui_about_party"), this::onAboutPartyButton).tooltip(Tooltip.create(ABOUT_PARTY_COMMAND)).bounds(width / 2 - 100, height / 7 + 40, 70, 20).build();
 		
-		claimButton = Button.builder(CLAIM, this::onClaimButton).tooltip(Tooltip.create(CLAIM_COMMAND)).bounds(width / 2 - 100, height / 7 + 112, 70, 20).build();
+		partyManagementButton = Button.builder(Component.translatable("gui.xaero_pac_ui_party_management"), this::onPartyManagementButton).bounds(width / 2 - 26, height / 7 + 40, 126, 20).build();
 		
-		forceloadButton = Button.builder(FORCELOAD, this::onForceloadButton).tooltip(Tooltip.create(FORCELOAD_COMMAND)).bounds(width / 2 - 100, height / 7 + 136, 70, 20).build();
+		claimButton = Button.builder(CLAIM, this::onClaimButton).tooltip(Tooltip.create(CLAIM_COMMAND)).bounds(width / 2 - 100, height / 7 + 130, 70, 20).build();
+		
+		forceloadButton = Button.builder(FORCELOAD, this::onForceloadButton).tooltip(Tooltip.create(FORCELOAD_COMMAND)).bounds(width / 2 - 100, height / 7 + 154, 70, 20).build();
 		
 		addRenderableWidget(Button.builder(Component.translatable("gui.xaero_pac_back"), this::onBackButton).bounds(width / 2 - 100, this.height / 6 + 168, 200, 20).build());
 
@@ -150,6 +153,7 @@ public class MainMenu extends XPACScreen {
 
 		if(serverHasPartiesEnabled){
 			addRenderableWidget(aboutPartyButton);
+			addRenderableWidget(partyManagementButton);
 		}
 		if(serverHasClaimsEnabled){
 			addRenderableWidget(claimButton);
@@ -170,6 +174,7 @@ public class MainMenu extends XPACScreen {
 		serverHasClaimsEnabled = mainCap.getClientWorldData().serverHasClaimsEnabled();
 		serverHasPartiesEnabled = mainCap.getClientWorldData().serverHasPartiesEnabled();
 		aboutPartyButton.active = serverHasMod && OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClientPartyStorage().getParty() != null;
+		partyManagementButton.active = serverHasMod;
 		
 		claimButton.active = forceloadButton.active = false;
 		if(serverHasMod && !OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClaimsManager().isLoading()) {
@@ -196,6 +201,10 @@ public class MainMenu extends XPACScreen {
 	private void onAboutPartyButton(Button b) {
 		CommandUtil.sendCommand(minecraft, ABOUT_PARTY_COMMAND.getString().substring(1));
 		minecraft.setScreen(null);
+	}
+	
+	private void onPartyManagementButton(Button b) {
+		minecraft.setScreen(PartyManagementScreen.create(escape, this));
 	}
 
 	private boolean wouldClaim(IPlayerChunkClaim currentClaim){
@@ -235,13 +244,13 @@ public class MainMenu extends XPACScreen {
 		String actualPartyName = partyStorage.getPartyName();
 		if(actualPartyName == null || actualPartyName.isEmpty())
 			actualPartyName = "N/A";
-		guiGraphics.drawString(font, partyNameSupplier.get(actualPartyName), width / 2 - 24, height / 7 + 42, -1);
+		guiGraphics.drawString(font, partyNameSupplier.get(actualPartyName), width / 2 - 24, height / 7 + 64, -1);
 		if(OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClientPartyStorage().getParty() != null) {
 			String actualOwnerName = partyStorage.getParty().getOwner().getUsername();
-			guiGraphics.drawString(font, ownerNameSupplier.get(actualOwnerName), width / 2 - 24, height / 7 + 54, -1);
-			guiGraphics.drawString(font, memberCountSupplier.get(partyStorage.getUIMemberCount(), partyStorage.getMemberLimit()), width / 2 - 24, height / 7 + 66, -1);
-			guiGraphics.drawString(font, allyCountSupplier.get(partyStorage.getUIAllyCount(), partyStorage.getAllyLimit()), width / 2 - 24, height / 7 + 78, -1);
-			guiGraphics.drawString(font, inviteCountSupplier.get(partyStorage.getUIInviteCount(), partyStorage.getInviteLimit()), width / 2 - 24, height / 7 + 90, -1);
+			guiGraphics.drawString(font, ownerNameSupplier.get(actualOwnerName), width / 2 - 24, height / 7 + 76, -1);
+			guiGraphics.drawString(font, memberCountSupplier.get(partyStorage.getUIMemberCount(), partyStorage.getMemberLimit()), width / 2 - 24, height / 7 + 88, -1);
+			guiGraphics.drawString(font, allyCountSupplier.get(partyStorage.getUIAllyCount(), partyStorage.getAllyLimit()), width / 2 - 24, height / 7 + 100, -1);
+			guiGraphics.drawString(font, inviteCountSupplier.get(partyStorage.getUIInviteCount(), partyStorage.getInviteLimit()), width / 2 - 24, height / 7 + 112, -1);
 		}
 	}
 
@@ -268,10 +277,10 @@ public class MainMenu extends XPACScreen {
 			if(claimsColor == null && currentSubConfigIndex != -1)
 				claimsColor = playerInfo.getClaimsColor();
 
-			guiGraphics.drawString(font, claimCountSupplier.get(claimCount, claimLimit), width / 2 - 24, height / 7 + 114, -1);
-			guiGraphics.drawString(font, forceloadCountSupplier.get(forceloadCount, forceloadLimit), width / 2 - 24, height / 7 + 126, -1);
-			guiGraphics.drawString(font, claimsNameSupplier.get(claimsName), width / 2 - 24, height / 7 + 138, -1);
-			guiGraphics.drawString(font, claimsColorSupplier.get(claimsColor), width / 2 - 24, height / 7 + 150, -1);
+			guiGraphics.drawString(font, claimCountSupplier.get(claimCount, claimLimit), width / 2 - 24, height / 7 + 132, -1);
+			guiGraphics.drawString(font, forceloadCountSupplier.get(forceloadCount, forceloadLimit), width / 2 - 24, height / 7 + 144, -1);
+			guiGraphics.drawString(font, claimsNameSupplier.get(claimsName), width / 2 - 24, height / 7 + 156, -1);
+			guiGraphics.drawString(font, claimsColorSupplier.get(claimsColor), width / 2 - 24, height / 7 + 168, -1);
 		}
 
 	}
@@ -291,17 +300,17 @@ public class MainMenu extends XPACScreen {
 		else {
 			if(serverHasPartiesEnabled) {
 				if (OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClientPartyStorage().isLoading())
-					guiGraphics.drawString(font, PARTY_SYNCING, width / 2 - 104 - font.width(PARTY_SYNCING), height / 7 + 42, -1);
+					guiGraphics.drawString(font, PARTY_SYNCING, width / 2 - 104 - font.width(PARTY_SYNCING), height / 7 + 64, -1);
 				drawPartyInfo(guiGraphics, mouseX, mouseY, partial);
 			} else
-				guiGraphics.drawCenteredString(font, NO_PARTIES, width / 2, height / 7 + 42, 0xFFAAAAAA);
+				guiGraphics.drawCenteredString(font, NO_PARTIES, width / 2, height / 7 + 64, 0xFFAAAAAA);
 
 			if(serverHasClaimsEnabled) {
 				if (OpenPartiesAndClaims.INSTANCE.getClientDataInternal().getClaimsManager().isLoading())
-					guiGraphics.drawString(font, CLAIMS_SYNCING, width / 2 - 104 - font.width(CLAIMS_SYNCING), height / 7 + 114, -1);
+					guiGraphics.drawString(font, CLAIMS_SYNCING, width / 2 - 104 - font.width(CLAIMS_SYNCING), height / 7 + 132, -1);
 				drawClaimsInfo(guiGraphics, mouseX, mouseY, partial);
 			} else
-				guiGraphics.drawCenteredString(font, NO_CLAIMS, width / 2, height / 7 + 114, 0xFFAAAAAA);
+				guiGraphics.drawCenteredString(font, NO_CLAIMS, width / 2, height / 7 + 132, 0xFFAAAAAA);
 		}
 	}
 	
