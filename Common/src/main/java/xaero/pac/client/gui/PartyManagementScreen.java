@@ -322,13 +322,14 @@ public final class PartyManagementScreen extends WidgetListScreen {
 			});
 		}
 
-		// Feature 3: Show online users with invite buttons
+		// Feature 3: Show online users with invite buttons and ally buttons
 		private void addOnlinePlayersInviteList(List<WidgetListElement<?>> elements, int elementWidth, int elementHeight, IClientPartyStorage<?, ?, ?> partyStorage) {
 			Minecraft minecraft = Minecraft.getInstance();
 			IClientParty<?, ?, ?> party = partyStorage.getParty();
 			boolean canInvite = party.getOwner().getUUID().equals(minecraft.player.getUUID());
+			boolean canAlly = party.getOwner().getUUID().equals(minecraft.player.getUUID()); // Only party owner can ally
 			
-			if(!canInvite) return; // Only party owner can invite
+			if(!canInvite && !canAlly) return; // Only party owner can invite or ally
 			
 			// Online players header
 			WidgetListElement<?> onlinePlayersHeader = SimpleWidgetListElement.Builder.begin()
@@ -362,58 +363,41 @@ public final class PartyManagementScreen extends WidgetListScreen {
 							.build();
 						elements.add(playerDisplay);
 						
-						// Invite button
-						WidgetListElement<?> inviteButton = SimpleWidgetListElement.Builder.begin()
-							.setW(elementWidth)
-							.setH(elementHeight)
-							.setMutable(true)
-							.setWidgetSupplier((el, xy) -> Button.builder(Component.literal("Invite " + playerName), b -> {
-								CommandUtil.sendCommand(minecraft, PartyCommandRegister.COMMAND_PREFIX + " member invite " + playerName);
-								minecraft.setScreen(build());
-							}).bounds(xy.getX(), xy.getY(), elementWidth, elementHeight).build())
-							.build();
-						elements.add(inviteButton);
+						// Invite button (if owner can invite)
+						if(canInvite) {
+							WidgetListElement<?> inviteButton = SimpleWidgetListElement.Builder.begin()
+								.setW(elementWidth / 2 - 5)
+								.setH(elementHeight)
+								.setMutable(true)
+								.setWidgetSupplier((el, xy) -> Button.builder(Component.literal("Invite"), b -> {
+									CommandUtil.sendCommand(minecraft, PartyCommandRegister.COMMAND_PREFIX + " member invite " + playerName);
+									minecraft.setScreen(build());
+								}).bounds(xy.getX(), xy.getY(), elementWidth / 2 - 5, elementHeight).build())
+								.build();
+							elements.add(inviteButton);
+						}
+						
+						// Ally button (if owner can ally)
+						if(canAlly) {
+							WidgetListElement<?> allyButton = SimpleWidgetListElement.Builder.begin()
+								.setW(elementWidth / 2 - 5)
+								.setH(elementHeight)
+								.setMutable(true)
+								.setWidgetSupplier((el, xy) -> Button.builder(Component.literal("Ally"), b -> {
+									CommandUtil.sendCommand(minecraft, PartyCommandRegister.COMMAND_PREFIX + " ally add " + playerName);
+									minecraft.setScreen(build());
+								}).bounds(xy.getX() + (canInvite ? elementWidth / 2 + 5 : 0), xy.getY(), elementWidth / 2 - 5, elementHeight).build())
+								.build();
+							elements.add(allyButton);
+						}
 					});
 			}
 		}
 
 		// Feature 4: Text field to ally with another party
 		private void addAllyManagementControls(List<WidgetListElement<?>> elements, int elementWidth, int elementHeight, IClientPartyStorage<?, ?, ?> partyStorage) {
-			Minecraft minecraft = Minecraft.getInstance();
-			IClientParty<?, ?, ?> party = partyStorage.getParty();
-			boolean isOwner = party.getOwner().getUUID().equals(minecraft.player.getUUID());
-			
-			if(!isOwner) return; // Only party owner can manage allies
-			
-			// Ally management header
-			WidgetListElement<?> allyHeader = SimpleWidgetListElement.Builder.begin()
-				.setW(elementWidth)
-				.setH(elementHeight)
-				.setMutable(false)
-				.setWidgetSupplier((el, xy) -> Button.builder(Component.translatable("gui.xaero_pac_ui_party_ally_management"), b -> {})
-					.bounds(xy.getX(), xy.getY(), elementWidth, elementHeight).build())
-				.build();
-			elements.add(allyHeader);
-			
-			// Ally with another party text field
-			WidgetListElement<?> allyPartyWidget = TextWidgetListElement.Builder.begin()
-				.setW(elementWidth)
-				.setH(elementHeight)
-				.setTitle(Component.translatable("gui.xaero_pac_ui_party_ally_with"))
-				.setTooltip(minecraft.font.split(Component.translatable("gui.xaero_pac_ui_party_ally_with_tooltip"), 200))
-				.setMutable(true)
-				.setStartValue("")
-				.setFilter(s -> s != null && !s.trim().isEmpty())
-				.setValidator(s -> s != null && s.trim().length() > 0 && s.trim().length() <= 16)
-				.setResponder((el, ownerName) -> {
-					CommandUtil.sendCommand(minecraft, PartyCommandRegister.COMMAND_PREFIX + " ally " + ownerName.trim());
-					el.clearBox();
-					minecraft.setScreen(build());
-				})
-				.setMaxLength(16)
-				.setBoxWidth(100)
-				.build();
-			elements.add(allyPartyWidget);
+			// Ally management functionality moved to the online players list
+			// No longer using a text field approach
 		}
 
 		// Feature 5: List of allied parties with remove buttons
